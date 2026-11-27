@@ -1,0 +1,177 @@
+import { useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import { PantallaActiva } from '../domain/models';
+
+interface HeaderProps {
+  pantallaActiva: PantallaActiva;
+  cotizacionHabilitada: boolean;
+  confirmacionHabilitada: boolean;
+  totalReservas: number;
+  onNavegar: (pantalla: PantallaActiva) => void;
+  onNuevaSolicitud: () => void;
+}
+
+/**
+ * Barra superior de tres zonas (marca textual, navegación principal y acción primaria)
+ * adaptable a escritorio (1440 px) y móvil (390 px).
+ */
+export function Header({
+  pantallaActiva,
+  cotizacionHabilitada,
+  confirmacionHabilitada,
+  totalReservas,
+  onNavegar,
+  onNuevaSolicitud,
+}: HeaderProps) {
+  const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
+
+  const enlaces: Array<{
+    id: PantallaActiva;
+    etiqueta: string;
+    habilitado: boolean;
+  }> = [
+    { id: 'inicio', etiqueta: 'Inicio', habilitado: true },
+    { id: 'solicitud', etiqueta: 'Solicitar viaje', habilitado: true },
+    {
+      id: 'cotizacion',
+      etiqueta: 'Cotización',
+      habilitado: cotizacionHabilitada,
+    },
+    {
+      id: 'confirmacion',
+      etiqueta: 'Confirmación',
+      habilitado: confirmacionHabilitada,
+    },
+    {
+      id: 'panel',
+      etiqueta:
+        totalReservas > 0
+          ? `Panel del asesor (${totalReservas})`
+          : 'Panel del asesor',
+      habilitado: true,
+    },
+  ];
+
+  const handleClickEnlace = (id: PantallaActiva, habilitado: boolean) => {
+    if (!habilitado) return;
+    onNavegar(id);
+    setMenuMovilAbierto(false);
+  };
+
+  return (
+    <header className="bg-white border-b border-slate-200/90">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
+        {/* Zona 1: Logo textual simple */}
+        <button
+          type="button"
+          onClick={() => handleClickEnlace('inicio', true)}
+          className="font-display text-sm sm:text-base font-semibold tracking-tight text-[#1F4E79] hover:text-[#163A5A] text-left whitespace-nowrap shrink-0 cursor-pointer truncate max-w-[230px] sm:max-w-none"
+        >
+          Aventure Colombia · Prototipo académico
+        </button>
+
+        {/* Zona 2: Enlaces de navegación en escritorio */}
+        <nav
+          aria-label="Navegación principal"
+          className="hidden lg:flex items-center gap-6 text-sm font-medium"
+        >
+          {enlaces.map((enlace) => {
+            const activo = pantallaActiva === enlace.id;
+            return (
+              <button
+                key={enlace.id}
+                type="button"
+                disabled={!enlace.habilitado}
+                aria-disabled={!enlace.habilitado}
+                aria-current={activo ? 'page' : undefined}
+                onClick={() => handleClickEnlace(enlace.id, enlace.habilitado)}
+                className={`py-1 whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                  !enlace.habilitado
+                    ? 'border-transparent text-slate-400 cursor-not-allowed'
+                    : activo
+                      ? 'border-[#1F4E79] text-[#1F4E79] font-semibold cursor-pointer'
+                      : 'border-transparent text-slate-600 hover:text-[#1F4E79] hover:border-slate-300 cursor-pointer'
+                }`}
+              >
+                {enlace.etiqueta}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Zona 3: Acción primaria única */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setMenuMovilAbierto(false);
+              onNuevaSolicitud();
+            }}
+            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-[#1F4E79] hover:bg-[#173D60] rounded-lg shadow-xs whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Nueva solicitud
+          </button>
+
+          <button
+            type="button"
+            aria-label={menuMovilAbierto ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={menuMovilAbierto}
+            onClick={() => setMenuMovilAbierto((prev) => !prev)}
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg text-[#1F4E79] hover:bg-[#F5F8FC] cursor-pointer"
+          >
+            {menuMovilAbierto ? (
+              <X className="w-5 h-5" aria-hidden="true" />
+            ) : (
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Menú desplegable móvil (390 px) */}
+      {menuMovilAbierto && (
+        <nav
+          aria-label="Navegación móvil"
+          className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1"
+        >
+          {enlaces.map((enlace) => {
+            const activo = pantallaActiva === enlace.id;
+            return (
+              <button
+                key={enlace.id}
+                type="button"
+                disabled={!enlace.habilitado}
+                aria-disabled={!enlace.habilitado}
+                onClick={() => handleClickEnlace(enlace.id, enlace.habilitado)}
+                className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center justify-between ${
+                  !enlace.habilitado
+                    ? 'text-slate-400 cursor-not-allowed'
+                    : activo
+                      ? 'bg-[#F5F8FC] text-[#1F4E79] font-semibold'
+                      : 'text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <span>{enlace.etiqueta}</span>
+                {!enlace.habilitado && (
+                  <span className="text-xs text-slate-400">Bloqueado</span>
+                )}
+              </button>
+            );
+          })}
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setMenuMovilAbierto(false);
+                onNuevaSolicitud();
+              }}
+              className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#1F4E79] hover:bg-[#173D60] rounded-lg"
+            >
+              Nueva solicitud
+            </button>
+          </div>
+        </nav>
+      )}
+    </header>
+  );
+}

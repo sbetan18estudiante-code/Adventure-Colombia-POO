@@ -1,0 +1,6 @@
+{
+  "name": "Aventure Colombia · Prototipo académico",
+  "description": "Prototipo académico funcional para la gestión de viajes personalizados (Solicitud, Cotización y Confirmación) en Colombia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
