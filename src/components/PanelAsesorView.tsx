@@ -25,6 +25,29 @@ interface PanelAsesorViewProps {
 
 type FiltroEstado = 'Todas' | EstadoReserva;
 
+function EtiquetaEstado({ estado }: { estado: EstadoReserva }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border ${
+        estado === 'Confirmada'
+          ? 'bg-emerald-50 border-[#1B7F3B]/30 text-[#1B7F3B]'
+          : estado === 'Rechazada'
+            ? 'bg-red-50 border-[#B00020]/30 text-[#B00020]'
+            : 'bg-amber-50 border-[#B26A00]/30 text-[#B26A00]'
+      }`}
+    >
+      {estado === 'Confirmada' ? (
+        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+      ) : estado === 'Rechazada' ? (
+        <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+      ) : (
+        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+      )}
+      <span>{estado}</span>
+    </span>
+  );
+}
+
 /**
  * Pantalla E: Panel del asesor con listado de reservas y agenda de guías.
  */
@@ -104,7 +127,7 @@ export function PanelAsesorView({
           ))}
         </div>
 
-        {/* Tabla de reservas */}
+        {/* Listado de reservas */}
         {reservasFiltradas.length === 0 ? (
           <div className="p-8 text-center bg-[#F5F8FC] border border-slate-200 rounded-xl space-y-3">
             <p className="text-sm font-semibold text-[#102338]">
@@ -128,7 +151,57 @@ export function PanelAsesorView({
           </div>
         ) : (
           <div className="border border-slate-200 rounded-xl overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* Vista móvil sin desbordamiento */}
+            <ul className="md:hidden divide-y divide-slate-100">
+              {reservasFiltradas.map((reserva) => (
+                <li key={reserva.numero} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-semibold text-[#1F4E79] tabular-nums">
+                        Reserva #{reserva.numero}
+                      </p>
+                      <p className="text-sm font-semibold text-[#102338]">
+                        {reserva.clienteNombre}
+                      </p>
+                    </div>
+                    <EtiquetaEstado estado={reserva.estado} />
+                  </div>
+                  <div className="text-xs text-slate-600 space-y-1 tabular-nums">
+                    <p>
+                      Fechas: {formatearFechaDDMMAAAA(reserva.fechaInicio)} –{' '}
+                      {formatearFechaDDMMAAAA(reserva.fechaFin)}
+                    </p>
+                    <p>
+                      Guía:{' '}
+                      {reserva.guiaAsignado
+                        ? `${reserva.guiaAsignado.nombre} (${reserva.idiomaSolicitado ?? ''})`
+                        : 'Sin asignar'}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-sm font-semibold text-[#102338] tabular-nums">
+                      {formatearCOP(reserva.obtenerTotalCotizado())}
+                    </span>
+                    {reserva.estado !== 'Rechazada' && (
+                      <button
+                        type="button"
+                        onClick={() => onAbrirReserva(reserva)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F4E79] hover:underline cursor-pointer"
+                      >
+                        <span>Abrir</span>
+                        <ExternalLink
+                          className="w-3.5 h-3.5"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {/* Vista escritorio */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
@@ -189,33 +262,7 @@ export function PanelAsesorView({
                         )}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border ${
-                            reserva.estado === 'Confirmada'
-                              ? 'bg-emerald-50 border-[#1B7F3B]/30 text-[#1B7F3B]'
-                              : reserva.estado === 'Rechazada'
-                                ? 'bg-red-50 border-[#B00020]/30 text-[#B00020]'
-                                : 'bg-amber-50 border-[#B26A00]/30 text-[#B26A00]'
-                          }`}
-                        >
-                          {reserva.estado === 'Confirmada' ? (
-                            <CheckCircle2
-                              className="w-3.5 h-3.5"
-                              aria-hidden="true"
-                            />
-                          ) : reserva.estado === 'Rechazada' ? (
-                            <XCircle
-                              className="w-3.5 h-3.5"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Clock
-                              className="w-3.5 h-3.5"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span>{reserva.estado}</span>
-                        </span>
+                        <EtiquetaEstado estado={reserva.estado} />
                       </td>
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         {reserva.estado !== 'Rechazada' ? (

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { BrandLogo } from './components/BrandLogo';
 import { ConfirmacionView } from './components/ConfirmacionView';
 import { CotizacionView } from './components/CotizacionView';
 import { Header } from './components/Header';
@@ -83,14 +84,19 @@ export default function App() {
     tematica?: Tematica;
     destinoId?: string;
   }) => {
-    setDatosSolicitud((prev) => ({
-      ...crearDatosIniciales(
-        opciones?.tematica ?? prev.tematica,
-        opciones?.destinoId ? [opciones.destinoId] : prev.destinoIds
-      ),
-      clienteNombre: prev.clienteNombre,
-      clienteContacto: prev.clienteContacto,
-    }));
+    setDatosSolicitud((prev) => {
+      const destinosActualizados = opciones?.destinoId
+        ? prev.destinoIds.includes(opciones.destinoId)
+          ? prev.destinoIds
+          : [...prev.destinoIds, opciones.destinoId]
+        : prev.destinoIds;
+
+      return {
+        ...prev,
+        tematica: opciones?.tematica ?? prev.tematica,
+        destinoIds: destinosActualizados,
+      };
+    });
     setErroresSolicitud({});
     setPantallaActiva('solicitud');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -173,6 +179,22 @@ export default function App() {
     refrescar();
   };
 
+  const handleCambiarFechasDesdeConfirmacion = () => {
+    if (reservaActiva) {
+      setDatosSolicitud({
+        clienteNombre: reservaActiva.clienteNombre,
+        clienteContacto: reservaActiva.clienteContacto,
+        fechaInicio: reservaActiva.fechaInicio,
+        fechaFin: reservaActiva.fechaFin,
+        tematica: reservaActiva.tematica,
+        destinoIds: reservaActiva.destinos.map((d) => d.id),
+      });
+    }
+    setErroresSolicitud({});
+    setPantallaActiva('solicitud');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleAbrirReservaDesdePanel = (reserva: Reserva) => {
     setNumeroReservaActiva(reserva.numero);
     setIdiomaGuia(reserva.idiomaSolicitado ?? 'Español');
@@ -224,7 +246,7 @@ export default function App() {
         onSeleccionarPaso={(paso) => handleNavegar(paso)}
       />
 
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
         {pantallaActiva === 'inicio' && (
           <InicioView onIrASolicitud={irASolicitudDesdeInicio} />
         )}
@@ -258,6 +280,7 @@ export default function App() {
               setIdiomaGuia(nuevoIdioma);
             }}
             onConfirmarReserva={handleConfirmarReserva}
+            onCambiarFechas={handleCambiarFechasDesdeConfirmacion}
             onNuevaSolicitud={handleNuevaSolicitud}
           />
         )}
@@ -281,9 +304,10 @@ export default function App() {
       </main>
 
       <footer className="bg-white border-t border-slate-200 mt-auto">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
-          <span className="font-medium text-[#1F4E79]">
-            Aventure Colombia · Prototipo académico
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+          <span className="inline-flex items-center gap-2 font-medium text-[#1F4E79]">
+            <BrandLogo size="sm" />
+            <span>Aventure Colombia · Prototipo académico</span>
           </span>
           <span>Prototipo académico no oficial</span>
         </div>

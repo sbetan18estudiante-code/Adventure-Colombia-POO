@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { PantallaActiva } from '../domain/models';
+import { BrandLogo } from './BrandLogo';
 
 interface HeaderProps {
   pantallaActiva: PantallaActiva;
@@ -12,7 +13,7 @@ interface HeaderProps {
 }
 
 /**
- * Barra superior de tres zonas (marca textual, navegación principal y acción primaria)
+ * Barra superior de tres zonas (logo + marca textual, navegación principal y acción primaria)
  * adaptable a escritorio (1440 px) y móvil (390 px).
  */
 export function Header({
@@ -60,20 +61,23 @@ export function Header({
 
   return (
     <header className="bg-white border-b border-slate-200/90">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
-        {/* Zona 1: Logo textual simple */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
+        {/* Zona 1: Logo + marca textual */}
         <button
           type="button"
           onClick={() => handleClickEnlace('inicio', true)}
-          className="font-display text-sm sm:text-base font-semibold tracking-tight text-[#1F4E79] hover:text-[#163A5A] text-left whitespace-nowrap shrink-0 cursor-pointer truncate max-w-[230px] sm:max-w-none"
+          className="inline-flex items-center gap-2.5 font-display text-[13px] sm:text-base font-semibold tracking-tight text-[#1F4E79] hover:text-[#163A5A] text-left whitespace-nowrap shrink-0 cursor-pointer min-w-0 max-w-[275px] sm:max-w-none"
         >
-          Aventure Colombia · Prototipo académico
+          <BrandLogo size="md" />
+          <span className="truncate">
+            Aventure Colombia · Prototipo académico
+          </span>
         </button>
 
         {/* Zona 2: Enlaces de navegación en escritorio */}
         <nav
           aria-label="Navegación principal"
-          className="hidden lg:flex items-center gap-6 text-sm font-medium"
+          className="hidden lg:flex items-center gap-4 xl:gap-6 text-sm font-medium"
         >
           {enlaces.map((enlace) => {
             const activo = pantallaActiva === enlace.id;

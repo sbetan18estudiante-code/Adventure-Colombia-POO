@@ -104,9 +104,31 @@ export function CotizacionView({
         </div>
       </dl>
 
-      {/* Tabla de desglose de destinos */}
+      {/* Desglose de destinos: vista móvil sin desbordamiento y tabla en escritorio */}
       <div className="border border-slate-200 rounded-xl overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Vista móvil (390 px) */}
+        <ul className="sm:hidden divide-y divide-slate-100">
+          {items.map((item) => (
+            <li key={item.destinoId} className="p-4 space-y-1.5">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-semibold text-sm text-[#102338]">
+                  {item.nombre}
+                </p>
+                <p className="font-semibold text-sm text-[#102338] tabular-nums whitespace-nowrap shrink-0">
+                  {formatearCOP(item.costo)}
+                </p>
+              </div>
+              <p className="text-xs text-slate-600">
+                {item.tipo} · {item.dias} {item.dias === 1 ? 'día' : 'días'} ·{' '}
+                {item.region}
+              </p>
+              <p className="text-xs text-slate-500">{item.reglaCalculo}</p>
+            </li>
+          ))}
+        </ul>
+
+        {/* Vista tablet/escritorio (1440 px) */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
@@ -158,7 +180,9 @@ export function CotizacionView({
             </p>
             <p className="text-xs text-slate-600">
               Suma de {items.length}{' '}
-              {items.length === 1 ? 'destino seleccionado' : 'destinos seleccionados'}
+              {items.length === 1
+                ? 'destino seleccionado'
+                : 'destinos seleccionados'}
             </p>
           </div>
           <p className="font-display text-2xl sm:text-3xl font-bold text-[#1F4E79] tabular-nums">

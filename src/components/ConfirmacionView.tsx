@@ -1,7 +1,9 @@
 import {
   AlertTriangle,
+  Calendar,
   CheckCircle2,
   Clock,
+  Info,
   Mail,
   Plus,
   UserCheck,
@@ -23,6 +25,7 @@ interface ConfirmacionViewProps {
   resultadoConfirmacion: ResultadoConfirmacion | null;
   onCambiarIdioma: (idioma: IdiomaGuia) => void;
   onConfirmarReserva: () => void;
+  onCambiarFechas: () => void;
   onNuevaSolicitud: () => void;
 }
 
@@ -38,6 +41,7 @@ export function ConfirmacionView({
   resultadoConfirmacion,
   onCambiarIdioma,
   onConfirmarReserva,
+  onCambiarFechas,
   onNuevaSolicitud,
 }: ConfirmacionViewProps) {
   const estaConfirmada = reserva.estado === 'Confirmada';
@@ -109,7 +113,7 @@ export function ConfirmacionView({
             ))}
           </select>
           <p className="mt-1.5 text-xs text-slate-600">
-            Guías disponibles para {idiomaSeleccionado}:{' '}
+            Guías que hablan {idiomaSeleccionado}:{' '}
             <span className="font-medium text-[#102338]">
               {guiasParaIdioma.map((g) => g.nombre).join(' / ')}
             </span>
@@ -119,21 +123,30 @@ export function ConfirmacionView({
         <button
           type="button"
           onClick={onConfirmarReserva}
-          disabled={estaConfirmada}
-          className={`inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold rounded-lg shadow-xs whitespace-nowrap shrink-0 ${
+          className={`inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold rounded-lg shadow-xs whitespace-nowrap shrink-0 cursor-pointer ${
             estaConfirmada
-              ? 'bg-[#1B7F3B]/15 text-[#1B7F3B] border border-[#1B7F3B]/30 cursor-default'
-              : 'bg-[#1F4E79] hover:bg-[#173D60] text-white cursor-pointer'
+              ? 'bg-[#1B7F3B]/15 text-[#1B7F3B] border border-[#1B7F3B]/35 hover:bg-[#1B7F3B]/20'
+              : 'bg-[#1F4E79] hover:bg-[#173D60] text-white'
           }`}
         >
           <UserCheck className="w-4 h-4" aria-hidden="true" />
-          <span>
-            {estaConfirmada
-              ? 'Reserva confirmada'
-              : 'Asignar guía y confirmar reserva'}
-          </span>
+          <span>Asignar guía y confirmar reserva</span>
         </button>
       </div>
+
+      {/* Aviso explícito de idempotencia si se intenta confirmar por segunda vez */}
+      {resultadoConfirmacion?.yaEstabaConfirmada && (
+        <div
+          role="status"
+          className="px-4 py-3 rounded-lg bg-[#F5F8FC] border border-[#1F4E79]/25 text-xs sm:text-sm text-[#1F4E79] flex items-center gap-2.5"
+        >
+          <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>
+            Confirmación ya procesada anteriormente: el estado permanece{' '}
+            <strong>CONFIRMADA</strong> y no se duplicaron notificaciones.
+          </span>
+        </div>
+      )}
 
       {/* Estado de la reserva */}
       {estaConfirmada ? (
@@ -169,24 +182,36 @@ export function ConfirmacionView({
       ) : intentoConCruce ? (
         <div
           role="alert"
-          className="p-5 rounded-xl bg-amber-50/90 border border-[#B26A00]/40 text-[#7A4900] flex items-start gap-3.5"
+          className="p-5 rounded-xl bg-amber-50/90 border border-[#B26A00]/40 text-[#7A4900] space-y-3"
         >
-          <AlertTriangle
-            className="w-6 h-6 text-[#B26A00] shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
-          <div>
-            <p className="text-sm font-bold tracking-wide text-[#B26A00]">
-              PENDIENTE
-            </p>
-            <p className="mt-1 text-sm sm:text-base font-semibold text-[#102338]">
-              El guía asignado no está disponible en esas fechas. Elija otro
-              idioma o cambie las fechas.
-            </p>
-            <p className="mt-1 text-xs sm:text-sm text-slate-700">
-              Puede seleccionar otro idioma en la lista superior y volver a
-              presionar &ldquo;Asignar guía y confirmar reserva&rdquo;.
-            </p>
+          <div className="flex items-start gap-3.5">
+            <AlertTriangle
+              className="w-6 h-6 text-[#B26A00] shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="text-sm font-bold tracking-wide text-[#B26A00]">
+                PENDIENTE
+              </p>
+              <p className="mt-1 text-sm sm:text-base font-semibold text-[#102338]">
+                El guía asignado no está disponible en esas fechas. Elija otro
+                idioma o cambie las fechas.
+              </p>
+              <p className="mt-1 text-xs sm:text-sm text-slate-700">
+                Puede seleccionar otro idioma en la lista superior y volver a
+                presionar &ldquo;Asignar guía y confirmar reserva&rdquo;.
+              </p>
+            </div>
+          </div>
+          <div className="pl-9">
+            <button
+              type="button"
+              onClick={onCambiarFechas}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#1F4E79] bg-white border border-[#1F4E79]/30 hover:bg-[#F5F8FC] rounded-lg cursor-pointer"
+            >
+              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Cambiar fechas en Solicitud</span>
+            </button>
           </div>
         </div>
       ) : (

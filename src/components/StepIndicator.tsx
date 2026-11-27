@@ -56,7 +56,7 @@ export function StepIndicator({
 
   return (
     <div className="bg-[#EEF3FA] border-b border-slate-200/80">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
         <ol
           aria-label="Pasos del proceso de reserva"
           className="grid grid-cols-3 gap-2 sm:gap-4"
