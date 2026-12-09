@@ -9,12 +9,11 @@ interface HeaderProps {
   confirmacionHabilitada: boolean;
   totalReservas: number;
   onNavegar: (pantalla: PantallaActiva) => void;
-  onNuevaSolicitud: () => void;
 }
 
 /**
- * Barra superior de tres zonas (logo + marca textual, navegación principal y acción primaria)
- * adaptable a escritorio (1440 px) y móvil (390 px).
+ * Barra superior de tres zonas (logo + marca textual, menú principal y acceso al Panel del asesor).
+ * Mantiene los 4 enlaces solicitados sin repetir el botón "Nueva solicitud" en todas las pantallas.
  */
 export function Header({
   pantallaActiva,
@@ -22,7 +21,6 @@ export function Header({
   confirmacionHabilitada,
   totalReservas,
   onNavegar,
-  onNuevaSolicitud,
 }: HeaderProps) {
   const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
 
@@ -43,14 +41,6 @@ export function Header({
       etiqueta: 'Confirmación',
       habilitado: confirmacionHabilitada,
     },
-    {
-      id: 'panel',
-      etiqueta:
-        totalReservas > 0
-          ? `Panel del asesor (${totalReservas})`
-          : 'Panel del asesor',
-      habilitado: true,
-    },
   ];
 
   const handleClickEnlace = (id: PantallaActiva, habilitado: boolean) => {
@@ -58,6 +48,11 @@ export function Header({
     onNavegar(id);
     setMenuMovilAbierto(false);
   };
+
+  const etiquetaPanel =
+    totalReservas > 0
+      ? `Panel del asesor (${totalReservas})`
+      : 'Panel del asesor';
 
   return (
     <header className="bg-white border-b border-slate-200/90">
@@ -77,7 +72,7 @@ export function Header({
         {/* Zona 2: Enlaces de navegación en escritorio */}
         <nav
           aria-label="Navegación principal"
-          className="hidden lg:flex items-center gap-4 xl:gap-6 text-sm font-medium"
+          className="hidden lg:flex items-center gap-6 text-sm font-medium"
         >
           {enlaces.map((enlace) => {
             const activo = pantallaActiva === enlace.id;
@@ -103,17 +98,19 @@ export function Header({
           })}
         </nav>
 
-        {/* Zona 3: Acción primaria única */}
+        {/* Zona 3: Acceso al Panel del asesor */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => {
-              setMenuMovilAbierto(false);
-              onNuevaSolicitud();
-            }}
-            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-[#1F4E79] hover:bg-[#173D60] rounded-lg shadow-xs whitespace-nowrap shrink-0 cursor-pointer"
+            aria-current={pantallaActiva === 'panel' ? 'page' : undefined}
+            onClick={() => handleClickEnlace('panel', true)}
+            className={`hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold rounded-lg whitespace-nowrap shrink-0 cursor-pointer border ${
+              pantallaActiva === 'panel'
+                ? 'bg-[#1F4E79] text-white border-[#1F4E79]'
+                : 'bg-[#F5F8FC] text-[#1F4E79] border-[#1F4E79]/30 hover:bg-[#E7EFF9]'
+            }`}
           >
-            Nueva solicitud
+            {etiquetaPanel}
           </button>
 
           <button
@@ -165,13 +162,14 @@ export function Header({
           <div className="pt-2">
             <button
               type="button"
-              onClick={() => {
-                setMenuMovilAbierto(false);
-                onNuevaSolicitud();
-              }}
-              className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#1F4E79] hover:bg-[#173D60] rounded-lg"
+              onClick={() => handleClickEnlace('panel', true)}
+              className={`w-full py-2.5 px-4 text-sm font-semibold rounded-lg border ${
+                pantallaActiva === 'panel'
+                  ? 'bg-[#1F4E79] text-white border-[#1F4E79]'
+                  : 'bg-[#F5F8FC] text-[#1F4E79] border-[#1F4E79]/30 hover:bg-[#E7EFF9]'
+              }`}
             >
-              Nueva solicitud
+              {etiquetaPanel}
             </button>
           </div>
         </nav>

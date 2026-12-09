@@ -93,14 +93,16 @@ export function PanelAsesorView({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={onNuevaSolicitud}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#1F4E79] hover:bg-[#173D60] rounded-lg shadow-xs cursor-pointer whitespace-nowrap shrink-0 self-start"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>Nueva solicitud</span>
-          </button>
+          {reservas.length > 0 && (
+            <button
+              type="button"
+              onClick={onNuevaSolicitud}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#1F4E79] hover:bg-[#173D60] rounded-lg shadow-xs cursor-pointer whitespace-nowrap shrink-0 self-start"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Nueva solicitud</span>
+            </button>
+          )}
         </div>
 
         {/* Filtros de estado */}

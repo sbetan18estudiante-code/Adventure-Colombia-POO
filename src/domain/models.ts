@@ -41,8 +41,11 @@ export interface NotificacionEnviada {
   hora: string;
 }
 
+export type TipoContacto = 'email' | 'whatsapp';
+
 export interface DatosSolicitud {
   clienteNombre: string;
+  tipoContacto: TipoContacto;
   clienteContacto: string;
   fechaInicio: string;
   fechaFin: string;
@@ -627,17 +630,45 @@ export class AsesorDeViajes {
     const errores: ErroresSolicitud = {};
     const hoy = obtenerFechaHoyISO();
 
-    if (!datos.clienteNombre.trim()) {
+    const nombreLimpio = datos.clienteNombre.trim();
+    const regexNombre = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]+$/;
+    if (!nombreLimpio) {
       errores.clienteNombre = 'El nombre del cliente es obligatorio.';
+    } else if (!regexNombre.test(nombreLimpio)) {
+      errores.clienteNombre =
+        'El nombre solo debe contener letras y espacios (sin números ni símbolos).';
+    } else if (nombreLimpio.replace(/\s+/g, '').length < 2) {
+      errores.clienteNombre =
+        'El nombre debe tener al menos 2 letras.';
     }
 
-    if (!datos.clienteContacto.trim()) {
-      errores.clienteContacto =
-        'El contacto (correo electrónico o WhatsApp) es obligatorio.';
+    const contactoLimpio = datos.clienteContacto.trim();
+    if (datos.tipoContacto === 'email') {
+      const regexEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+      if (!contactoLimpio) {
+        errores.clienteContacto = 'El correo electrónico es obligatorio.';
+      } else if (!regexEmail.test(contactoLimpio)) {
+        errores.clienteContacto =
+          'Ingrese un correo electrónico válido (ejemplo: nombre@dominio.com).';
+      }
+    } else {
+      const regexSoloNumeros = /^\d+$/;
+      if (!contactoLimpio) {
+        errores.clienteContacto = 'El número de WhatsApp es obligatorio.';
+      } else if (!regexSoloNumeros.test(contactoLimpio)) {
+        errores.clienteContacto =
+          'El número de WhatsApp debe contener únicamente dígitos numéricos.';
+      } else if (contactoLimpio.length < 7 || contactoLimpio.length > 15) {
+        errores.clienteContacto =
+          'El número de WhatsApp debe tener entre 7 y 15 dígitos (ej. 3124567890).';
+      }
     }
 
+    const regexFechaISO = /^\d{4}-\d{2}-\d{2}$/;
     if (!datos.fechaInicio) {
       errores.fechaInicio = 'La fecha de inicio es obligatoria.';
+    } else if (!regexFechaISO.test(datos.fechaInicio)) {
+      errores.fechaInicio = 'La fecha de inicio no tiene un formato válido.';
     } else if (datos.fechaInicio < hoy) {
       errores.fechaInicio =
         'La fecha de inicio no puede ser anterior a la fecha actual.';
@@ -645,12 +676,17 @@ export class AsesorDeViajes {
 
     if (!datos.fechaFin) {
       errores.fechaFin = 'La fecha de fin es obligatoria.';
+    } else if (!regexFechaISO.test(datos.fechaFin)) {
+      errores.fechaFin = 'La fecha de fin no tiene un formato válido.';
     } else if (datos.fechaInicio && datos.fechaFin < datos.fechaInicio) {
       errores.fechaFin =
         'La fecha de fin no puede ser anterior a la fecha de inicio.';
     }
 
-    if (datos.destinoIds.length === 0) {
+    const destinosValidos = datos.destinoIds.filter((id) =>
+      CATALOGO_DESTINOS.some((d) => d.id === id)
+    );
+    if (destinosValidos.length === 0) {
       errores.destinoIds =
         'Seleccione al menos un destino del catálogo para continuar.';
     }

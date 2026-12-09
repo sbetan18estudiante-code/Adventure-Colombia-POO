@@ -7,8 +7,10 @@ import {
   NOMBRE_ASESOR,
   TEMATICAS_CATALOGO,
   Tematica,
+  TipoContacto,
   formatearCOP,
   formatearFechaDDMMAAAA,
+  obtenerFechaHoyISO,
 } from '../domain/models';
 
 interface SolicitudViewProps {
@@ -16,31 +18,48 @@ interface SolicitudViewProps {
   errores: ErroresSolicitud;
   onCambiarDatos: (nuevosDatos: DatosSolicitud) => void;
   onLimpiarErrores: (campo?: keyof ErroresSolicitud) => void;
+  onValidarCampo: (campo: keyof ErroresSolicitud, datosActualizados: DatosSolicitud) => void;
   onRegistrarSolicitud: () => void;
   onRestablecerFormulario: () => void;
 }
 
 /**
  * Pantalla 1: Solicitud de viaje personalizado.
- * Captura datos del cliente, fechas por defecto (hoy+30 y hoy+35), temática y destinos.
+ * Captura datos con validación estricta por tipo de campo (solo letras, email, solo numérico, fechas).
  */
 export function SolicitudView({
   datos,
   errores,
   onCambiarDatos,
   onLimpiarErrores,
+  onValidarCampo,
   onRegistrarSolicitud,
   onRestablecerFormulario,
 }: SolicitudViewProps) {
   const hayErrores = Object.keys(errores).length > 0;
+  const hoyISO = obtenerFechaHoyISO();
 
   const toggleDestino = (destinoId: string) => {
     const existe = datos.destinoIds.includes(destinoId);
     const destinoIds = existe
       ? datos.destinoIds.filter((id) => id !== destinoId)
       : [...datos.destinoIds, destinoId];
-    onCambiarDatos({ ...datos, destinoIds });
+    const nuevosDatos = { ...datos, destinoIds };
+    onCambiarDatos(nuevosDatos);
     onLimpiarErrores('destinoIds');
+  };
+
+  const cambiarTipoContacto = (tipoContacto: TipoContacto) => {
+    if (tipoContacto === datos.tipoContacto) return;
+    const contactoActual = datos.clienteContacto;
+    const contactoAdaptado =
+      tipoContacto === 'whatsapp' ? contactoActual.replace(/\D/g, '') : '';
+    onCambiarDatos({
+      ...datos,
+      tipoContacto,
+      clienteContacto: contactoAdaptado,
+    });
+    onLimpiarErrores('clienteContacto');
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -91,7 +110,7 @@ export function SolicitudView({
 
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
         {/* Datos del cliente */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
           <div>
             <label
               htmlFor="clienteNombre"
@@ -103,15 +122,25 @@ export function SolicitudView({
               id="clienteNombre"
               name="clienteNombre"
               type="text"
+              autoComplete="name"
+              maxLength={80}
               value={datos.clienteNombre}
               onChange={(e) => {
-                onCambiarDatos({ ...datos, clienteNombre: e.target.value });
-                onLimpiarErrores('clienteNombre');
+                const nuevos = { ...datos, clienteNombre: e.target.value };
+                onCambiarDatos(nuevos);
+                if (errores.clienteNombre) {
+                  onValidarCampo('clienteNombre', nuevos);
+                } else {
+                  onLimpiarErrores('clienteNombre');
+                }
               }}
+              onBlur={() => onValidarCampo('clienteNombre', datos)}
               placeholder="Ej. Laura Valentina Gómez"
               aria-invalid={Boolean(errores.clienteNombre)}
               aria-describedby={
-                errores.clienteNombre ? 'error-clienteNombre' : undefined
+                errores.clienteNombre
+                  ? 'error-clienteNombre'
+                  : 'ayuda-clienteNombre'
               }
               className={`w-full px-3.5 py-2.5 rounded-lg border text-sm bg-white text-[#102338] placeholder:text-slate-400 ${
                 errores.clienteNombre
@@ -119,50 +148,151 @@ export function SolicitudView({
                   : 'border-slate-300 hover:border-slate-400'
               }`}
             />
-            {errores.clienteNombre && (
+            {errores.clienteNombre ? (
               <p
                 id="error-clienteNombre"
                 className="mt-1.5 text-xs font-medium text-[#B00020]"
               >
                 {errores.clienteNombre}
               </p>
+            ) : (
+              <p
+                id="ayuda-clienteNombre"
+                className="mt-1.5 text-xs text-slate-500"
+              >
+                Solo letras y espacios.
+              </p>
             )}
           </div>
 
           <div>
-            <label
-              htmlFor="clienteContacto"
-              className="block text-sm font-semibold text-[#102338] mb-1.5"
-            >
-              Contacto (correo o WhatsApp){' '}
-              <span className="text-[#B00020]">*</span>
-            </label>
-            <input
-              id="clienteContacto"
-              name="clienteContacto"
-              type="text"
-              value={datos.clienteContacto}
-              onChange={(e) => {
-                onCambiarDatos({ ...datos, clienteContacto: e.target.value });
-                onLimpiarErrores('clienteContacto');
-              }}
-              placeholder="Ej. laura.gomez@correo.com o +57 312 456 7890"
-              aria-invalid={Boolean(errores.clienteContacto)}
-              aria-describedby={
-                errores.clienteContacto ? 'error-clienteContacto' : undefined
-              }
-              className={`w-full px-3.5 py-2.5 rounded-lg border text-sm bg-white text-[#102338] placeholder:text-slate-400 ${
-                errores.clienteContacto
-                  ? 'border-[#B00020] bg-red-50/30'
-                  : 'border-slate-300 hover:border-slate-400'
-              }`}
-            />
-            {errores.clienteContacto && (
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label
+                htmlFor="clienteContacto"
+                className="text-sm font-semibold text-[#102338]"
+              >
+                {datos.tipoContacto === 'email'
+                  ? 'Correo electrónico'
+                  : 'Número de WhatsApp'}{' '}
+                <span className="text-[#B00020]">*</span>
+              </label>
+
+              <div
+                role="group"
+                aria-label="Tipo de contacto"
+                className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200"
+              >
+                <button
+                  type="button"
+                  onClick={() => cambiarTipoContacto('email')}
+                  aria-pressed={datos.tipoContacto === 'email'}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-md cursor-pointer whitespace-nowrap ${
+                    datos.tipoContacto === 'email'
+                      ? 'bg-white text-[#1F4E79] shadow-xs'
+                      : 'text-slate-600 hover:text-[#102338]'
+                  }`}
+                >
+                  Correo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => cambiarTipoContacto('whatsapp')}
+                  aria-pressed={datos.tipoContacto === 'whatsapp'}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-md cursor-pointer whitespace-nowrap ${
+                    datos.tipoContacto === 'whatsapp'
+                      ? 'bg-white text-[#1F4E79] shadow-xs'
+                      : 'text-slate-600 hover:text-[#102338]'
+                  }`}
+                >
+                  WhatsApp
+                </button>
+              </div>
+            </div>
+
+            {datos.tipoContacto === 'email' ? (
+              <input
+                id="clienteContacto"
+                name="clienteContacto"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                maxLength={120}
+                value={datos.clienteContacto}
+                onChange={(e) => {
+                  const nuevos = { ...datos, clienteContacto: e.target.value };
+                  onCambiarDatos(nuevos);
+                  if (errores.clienteContacto) {
+                    onValidarCampo('clienteContacto', nuevos);
+                  } else {
+                    onLimpiarErrores('clienteContacto');
+                  }
+                }}
+                onBlur={() => onValidarCampo('clienteContacto', datos)}
+                placeholder="Ej. laura.gomez@correo.com"
+                aria-invalid={Boolean(errores.clienteContacto)}
+                aria-describedby={
+                  errores.clienteContacto
+                    ? 'error-clienteContacto'
+                    : 'ayuda-clienteContacto'
+                }
+                className={`w-full px-3.5 py-2.5 rounded-lg border text-sm bg-white text-[#102338] placeholder:text-slate-400 ${
+                  errores.clienteContacto
+                    ? 'border-[#B00020] bg-red-50/30'
+                    : 'border-slate-300 hover:border-slate-400'
+                }`}
+              />
+            ) : (
+              <input
+                id="clienteContacto"
+                name="clienteContacto"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                pattern="[0-9]*"
+                maxLength={15}
+                value={datos.clienteContacto}
+                onChange={(e) => {
+                  // Restringe estrictamente a dígitos numéricos
+                  const soloNumeros = e.target.value.replace(/\D/g, '');
+                  const nuevos = { ...datos, clienteContacto: soloNumeros };
+                  onCambiarDatos(nuevos);
+                  if (errores.clienteContacto) {
+                    onValidarCampo('clienteContacto', nuevos);
+                  } else {
+                    onLimpiarErrores('clienteContacto');
+                  }
+                }}
+                onBlur={() => onValidarCampo('clienteContacto', datos)}
+                placeholder="Ej. 3124567890"
+                aria-invalid={Boolean(errores.clienteContacto)}
+                aria-describedby={
+                  errores.clienteContacto
+                    ? 'error-clienteContacto'
+                    : 'ayuda-clienteContacto'
+                }
+                className={`w-full px-3.5 py-2.5 rounded-lg border text-sm bg-white text-[#102338] placeholder:text-slate-400 tabular-nums ${
+                  errores.clienteContacto
+                    ? 'border-[#B00020] bg-red-50/30'
+                    : 'border-slate-300 hover:border-slate-400'
+                }`}
+              />
+            )}
+
+            {errores.clienteContacto ? (
               <p
                 id="error-clienteContacto"
                 className="mt-1.5 text-xs font-medium text-[#B00020]"
               >
                 {errores.clienteContacto}
+              </p>
+            ) : (
+              <p
+                id="ayuda-clienteContacto"
+                className="mt-1.5 text-xs text-slate-500"
+              >
+                {datos.tipoContacto === 'email'
+                  ? 'Formato esperado: usuario@dominio.com.'
+                  : 'Solo números (entre 7 y 15 dígitos, sin espacios ni símbolos).'}
               </p>
             )}
           </div>
@@ -181,11 +311,15 @@ export function SolicitudView({
               id="fechaInicio"
               name="fechaInicio"
               type="date"
+              min={hoyISO}
               value={datos.fechaInicio}
               onChange={(e) => {
-                onCambiarDatos({ ...datos, fechaInicio: e.target.value });
-                onLimpiarErrores('fechaInicio');
-                onLimpiarErrores('fechaFin');
+                const nuevos = { ...datos, fechaInicio: e.target.value };
+                onCambiarDatos(nuevos);
+                onValidarCampo('fechaInicio', nuevos);
+                if (errores.fechaFin) {
+                  onValidarCampo('fechaFin', nuevos);
+                }
               }}
               aria-invalid={Boolean(errores.fechaInicio)}
               aria-describedby={
@@ -225,10 +359,12 @@ export function SolicitudView({
               id="fechaFin"
               name="fechaFin"
               type="date"
+              min={datos.fechaInicio || hoyISO}
               value={datos.fechaFin}
               onChange={(e) => {
-                onCambiarDatos({ ...datos, fechaFin: e.target.value });
-                onLimpiarErrores('fechaFin');
+                const nuevos = { ...datos, fechaFin: e.target.value };
+                onCambiarDatos(nuevos);
+                onValidarCampo('fechaFin', nuevos);
               }}
               aria-invalid={Boolean(errores.fechaFin)}
               aria-describedby={

@@ -59,35 +59,24 @@ export function ConfirmacionView({
       className="bg-white border border-slate-200 rounded-2xl shadow-xs p-5 sm:p-8 space-y-6"
     >
       {/* Cabecera */}
-      <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium text-[#1F4E79]">
-            Paso 3 de 3 · Asignación de guía y notificación
-          </p>
-          <h1
-            id="titulo-confirmacion"
-            className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-[#102338] tracking-tight"
-          >
-            Confirmación de reserva #{reserva.numero}
-          </h1>
-          <p className="mt-1 text-sm text-slate-600 tabular-nums">
-            {reserva.clienteNombre} ·{' '}
-            {formatearFechaDDMMAAAA(reserva.fechaInicio)} –{' '}
-            {formatearFechaDDMMAAAA(reserva.fechaFin)} ·{' '}
-            <span className="font-semibold text-[#102338]">
-              {formatearCOP(reserva.obtenerTotalCotizado())}
-            </span>
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onNuevaSolicitud}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-[#1F4E79] bg-[#F5F8FC] border border-[#1F4E79]/30 hover:bg-[#E7EFF9] rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start"
+      <div className="border-b border-slate-200 pb-5">
+        <p className="text-xs font-medium text-[#1F4E79]">
+          Paso 3 de 3 · Asignación de guía y notificación
+        </p>
+        <h1
+          id="titulo-confirmacion"
+          className="mt-1 font-display text-2xl sm:text-3xl font-semibold text-[#102338] tracking-tight"
         >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>Nueva solicitud</span>
-        </button>
+          Confirmación de reserva #{reserva.numero}
+        </h1>
+        <p className="mt-1 text-sm text-slate-600 tabular-nums">
+          {reserva.clienteNombre} ·{' '}
+          {formatearFechaDDMMAAAA(reserva.fechaInicio)} –{' '}
+          {formatearFechaDDMMAAAA(reserva.fechaFin)} ·{' '}
+          <span className="font-semibold text-[#102338]">
+            {formatearCOP(reserva.obtenerTotalCotizado())}
+          </span>
+        </p>
       </div>
 
       {/* Selector de idioma del guía y botón de confirmación */}

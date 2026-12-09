@@ -26,6 +26,7 @@ function crearDatosIniciales(
 ): DatosSolicitud {
   return {
     clienteNombre: '',
+    tipoContacto: 'email',
     clienteContacto: '',
     fechaInicio: sumarDiasISO(30),
     fechaFin: sumarDiasISO(35),
@@ -130,6 +131,22 @@ export default function App() {
     });
   };
 
+  const handleValidarCampo = (
+    campo: keyof ErroresSolicitud,
+    datosActualizados: DatosSolicitud
+  ) => {
+    const todosLosErrores = asesor.validarSolicitud(datosActualizados);
+    setErroresSolicitud((prev) => {
+      const copia = { ...prev };
+      if (todosLosErrores[campo]) {
+        copia[campo] = todosLosErrores[campo];
+      } else {
+        delete copia[campo];
+      }
+      return copia;
+    });
+  };
+
   const handleRegistrarSolicitud = () => {
     const resultado = asesor.registrarSolicitud(datosSolicitud);
     if (!resultado.ok) {
@@ -181,8 +198,10 @@ export default function App() {
 
   const handleCambiarFechasDesdeConfirmacion = () => {
     if (reservaActiva) {
+      const esEmail = reservaActiva.clienteContacto.includes('@');
       setDatosSolicitud({
         clienteNombre: reservaActiva.clienteNombre,
+        tipoContacto: esEmail ? 'email' : 'whatsapp',
         clienteContacto: reservaActiva.clienteContacto,
         fechaInicio: reservaActiva.fechaInicio,
         fechaFin: reservaActiva.fechaFin,
@@ -233,7 +252,6 @@ export default function App() {
         confirmacionHabilitada={paso3Habilitado}
         totalReservas={asesor.reservas.length}
         onNavegar={handleNavegar}
-        onNuevaSolicitud={handleNuevaSolicitud}
       />
 
       <StepIndicator
@@ -257,6 +275,7 @@ export default function App() {
             errores={erroresSolicitud}
             onCambiarDatos={setDatosSolicitud}
             onLimpiarErrores={handleLimpiarErrores}
+            onValidarCampo={handleValidarCampo}
             onRegistrarSolicitud={handleRegistrarSolicitud}
             onRestablecerFormulario={handleRestablecerFormulario}
           />
