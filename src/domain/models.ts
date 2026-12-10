@@ -545,8 +545,7 @@ export class Reserva {
         yaEstabaConfirmada: false,
         estado: this.estado,
         guiaNombre: null,
-        mensajeEstado:
-          'El guía asignado no está disponible en esas fechas. Elija otro idioma o cambie las fechas.',
+        mensajeEstado: `Ningún guía de ${idioma} está disponible en esas fechas. Elija otro idioma o cambie las fechas.`,
         notificaciones: [],
       };
     }
@@ -778,6 +777,59 @@ export class AsesorDeViajes {
   }
 
   /**
+   * Elige el primer guía que habla el idioma solicitado y está disponible en las fechas del viaje.
+   * Registra la comprobación de disponibilidad de cada guía evaluado como mensaje 5.1.
+   * Si ninguno cumple, retorna null sin asignar guías de otro idioma.
+   */
+  public asignarGuia(
+    idioma: IdiomaGuia,
+    fechaInicio: string,
+    fechaFin: string,
+    excluirReservaNumero?: number
+  ): Guia | null {
+    const candidatos = this.obtenerGuiasPorIdioma(idioma);
+
+    this.registrarMensajeUML(
+      '5',
+      '5: asignar_guia()',
+      `Idioma solicitado: ${idioma} · Fechas: ${formatearFechaDDMMAAAA(fechaInicio)}–${formatearFechaDDMMAAAA(fechaFin)} · Candidatos: ${candidatos.map((c) => c.nombre).join(', ') || 'Ninguno'}`
+    );
+
+    let guiaSeleccionado: Guia | null = null;
+
+    for (const candidato of candidatos) {
+      const disponible = candidato.estaDisponible(
+        fechaInicio,
+        fechaFin,
+        excluirReservaNumero
+      );
+      this.registrarMensajeUML(
+        '5.1',
+        '5.1: confirmar_disponibilidad()',
+        `${candidato.nombre} (${candidato.idiomas.join(', ')}) → ${
+          disponible
+            ? 'Disponible en esas fechas'
+            : 'Ocupado en esas fechas'
+        }`
+      );
+      if (disponible) {
+        guiaSeleccionado = candidato;
+        break;
+      }
+    }
+
+    if (candidatos.length === 0) {
+      this.registrarMensajeUML(
+        '5.1',
+        '5.1: confirmar_disponibilidad()',
+        `Ningún guía registrado habla ${idioma}`
+      );
+    }
+
+    return guiaSeleccionado;
+  }
+
+  /**
    * Busca un guía que hable el idioma pedido y no tenga cruce de fechas.
    * Si la reserva ya fue confirmada previamente, mantiene idempotencia sin repetir mensajes ni notificaciones.
    */
@@ -792,17 +844,13 @@ export class AsesorDeViajes {
       return reserva.confirmarConGuia(reserva.guiaAsignado, idiomaPreferido);
     }
 
-    const candidatos = this.obtenerGuiasPorIdioma(idiomaPreferido);
-    const guiaDisponible =
-      candidatos.find((g) =>
-        g.estaDisponible(reserva.fechaInicio, reserva.fechaFin, reserva.numero)
-      ) ?? null;
-
-    this.registrarMensajeUML(
-      '5',
-      '5: asignar_guia()',
-      `Idioma solicitado: ${idiomaPreferido} · Candidatos: ${candidatos.map((c) => c.nombre).join(', ') || 'Ninguno'}`
+    const guiaDisponible = this.asignarGuia(
+      idiomaPreferido,
+      reserva.fechaInicio,
+      reserva.fechaFin,
+      reserva.numero
     );
+
     this.registrarMensajeUML(
       '6',
       '6: confirmar_reserva()',
@@ -812,8 +860,8 @@ export class AsesorDeViajes {
       '6.1',
       '6.1: confirmar_disponibilidad()',
       guiaDisponible
-        ? `Disponible: ${guiaDisponible.nombre} (${formatearFechaDDMMAAAA(reserva.fechaInicio)}–${formatearFechaDDMMAAAA(reserva.fechaFin)})`
-        : `Conflicto de agenda en ${formatearFechaDDMMAAAA(reserva.fechaInicio)}–${formatearFechaDDMMAAAA(reserva.fechaFin)}; la reserva continúa Pendiente`
+        ? `Confirmación aprobada con ${guiaDisponible.nombre} (${formatearFechaDDMMAAAA(reserva.fechaInicio)}–${formatearFechaDDMMAAAA(reserva.fechaFin)})`
+        : `Ningún guía de ${idiomaPreferido} disponible en ${formatearFechaDDMMAAAA(reserva.fechaInicio)}–${formatearFechaDDMMAAAA(reserva.fechaFin)}; la reserva continúa Pendiente`
     );
 
     const resultado = reserva.confirmarConGuia(guiaDisponible, idiomaPreferido);

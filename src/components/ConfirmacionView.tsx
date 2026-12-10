@@ -183,12 +183,11 @@ export function ConfirmacionView({
                 PENDIENTE
               </p>
               <p className="mt-1 text-sm sm:text-base font-semibold text-[#102338]">
-                El guía asignado no está disponible en esas fechas. Elija otro
-                idioma o cambie las fechas.
+                {resultadoConfirmacion.mensajeEstado}
               </p>
               <p className="mt-1 text-xs sm:text-sm text-slate-700">
-                Puede seleccionar otro idioma en la lista superior y volver a
-                presionar &ldquo;Asignar guía y confirmar reserva&rdquo;.
+                La reserva conserva sus fechas ({formatearFechaDDMMAAAA(reserva.fechaInicio)} –{' '}
+                {formatearFechaDDMMAAAA(reserva.fechaFin)}) y su idioma ({reserva.idiomaSolicitado ?? idiomaSeleccionado}). Puede elegir otro idioma o cambiar las fechas.
               </p>
             </div>
           </div>
